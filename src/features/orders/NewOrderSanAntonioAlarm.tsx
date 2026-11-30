@@ -1,14 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { MessageCircle } from 'lucide-react';
+import { useMemo } from 'react';
+import { AlertTriangle, MessageCircle } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { useAppSelector } from '@/app/hooks';
 import { useListCitiesQuery } from '@/features/cities/citiesApi';
 import type { OrderDTO } from '@/lib/types';
 import { useListOrdersQuery } from './ordersApi';
-import { playMergeAlarm } from './mergeAlarmSound';
+import { usePendingAlarm } from './usePendingAlarm';
 
-/** Cada cuánto se revisa si cayó un pedido nuevo en San Antonio. */
+/** Cada cuánto se revisa si hay pedidos pendientes en San Antonio. */
 const POLL_MS = 5 * 60_000;
 
 const STAFF_ROLES = ['OWNER', 'ADMIN', 'EMPLOYEE'];
@@ -30,9 +30,8 @@ function buildMessage(orders: OrderDTO[]): string {
 }
 
 /**
- * Alarma de pedidos nuevos en San Antonio de los Baños: cada 5 minutos revisa los pedidos de hoy de
- * esa ciudad y, si cayó alguno que no se había visto, suena y abre un diálogo con botones para
- * avisar por WhatsApp. Solo staff. La primera carga no avisa (solo recuerda lo que ya existía).
+ * Alarma de pedidos de San Antonio de los Baños: cada 5 minutos revisa los pendientes de esa ciudad
+ * y, mientras quede alguno, suena y abre un diálogo con botones para avisar por WhatsApp. Solo staff.
  */
 export function NewOrderSanAntonioAlarm() {
   const user = useAppSelector((state) => state.auth.user);
@@ -47,59 +46,57 @@ export function NewOrderSanAntonioAlarm() {
   }, [canListCities, citiesData, scopedCities]);
 
   const { data } = useListOrdersQuery(
-    { cityId: sanAntonioId, range: 'today', pageSize: 100 },
+    { cityId: sanAntonioId, status: 'PENDING', pageSize: 100 },
     { skip: !isStaff || !sanAntonioId, pollingInterval: POLL_MS },
   );
 
-  const seen = useRef<Set<string> | null>(null);
-  const [fresh, setFresh] = useState<OrderDTO[]>([]);
+  const pending = useMemo(() => data?.data ?? [], [data]);
+  const { open, setOpen } = usePendingAlarm(pending.map((o) => o.id));
 
-  useEffect(() => {
-    if (!data) return;
-    const orders = data.data;
-    if (seen.current === null) {
-      seen.current = new Set(orders.map((o) => o.id));
-      return;
-    }
-    const known = seen.current;
-    const added = orders.filter((o) => !known.has(o.id));
-    if (added.length === 0) return;
-    added.forEach((o) => known.add(o.id));
-    setFresh((current) => [...current, ...added]);
-    playMergeAlarm();
-  }, [data]);
-
-  if (fresh.length === 0) return null;
+  if (!isStaff || pending.length === 0) return null;
 
   function sendWhatsApp(phone: string) {
-    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(buildMessage(fresh))}`, '_blank', 'noopener');
+    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(buildMessage(pending))}`, '_blank', 'noopener');
   }
 
   return (
-    <Modal title="Nuevo pedido en San Antonio" onClose={() => setFresh([])} widthClassName="max-w-lg">
-      <div className="space-y-4">
-        <ul className="space-y-2 text-sm text-slate-700">
-          {fresh.map((order) => (
-            <li key={order.id} className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-              <p className="font-semibold text-slate-900">
-                Pedido #{order.orderNumber} · {cup(order.total)}
-              </p>
-              <p>
-                {order.customerName} · {order.customerPhone}
-              </p>
-              <p className="text-slate-500">{order.customerAddress}</p>
-            </li>
-          ))}
-        </ul>
-        <div className="flex flex-wrap justify-end gap-2">
-          {WHATSAPP_CONTACTS.map((contact) => (
-            <Button key={contact.phone} variant="secondary" onClick={() => sendWhatsApp(contact.phone)}>
-              <MessageCircle className="h-4 w-4" /> Enviar a {contact.name}
-            </Button>
-          ))}
-          <Button onClick={() => setFresh([])}>Entendido</Button>
-        </div>
-      </div>
-    </Modal>
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="flex w-full animate-pulse items-center justify-center gap-2 bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700"
+      >
+        <AlertTriangle className="h-4 w-4" />
+        {pending.length === 1 ? '1 pedido pendiente' : `${pending.length} pedidos pendientes`} en San Antonio. Toca para verlos.
+      </button>
+
+      {open ? (
+        <Modal title="Nuevo pedido en San Antonio" onClose={() => setOpen(false)} widthClassName="max-w-lg">
+          <div className="space-y-4 overflow-y-auto">
+            <ul className="space-y-2 text-sm text-slate-700">
+              {pending.map((order) => (
+                <li key={order.id} className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                  <p className="font-semibold text-slate-900">
+                    Pedido #{order.orderNumber} · {cup(order.total)}
+                  </p>
+                  <p>
+                    {order.customerName} · {order.customerPhone}
+                  </p>
+                  <p className="text-slate-500">{order.customerAddress}</p>
+                </li>
+              ))}
+            </ul>
+            <div className="flex flex-wrap justify-end gap-2">
+              {WHATSAPP_CONTACTS.map((contact) => (
+                <Button key={contact.phone} variant="secondary" onClick={() => sendWhatsApp(contact.phone)}>
+                  <MessageCircle className="h-4 w-4" /> Enviar a {contact.name}
+                </Button>
+              ))}
+              <Button onClick={() => setOpen(false)}>Entendido</Button>
+            </div>
+          </div>
+        </Modal>
+      ) : null}
+    </>
   );
 }

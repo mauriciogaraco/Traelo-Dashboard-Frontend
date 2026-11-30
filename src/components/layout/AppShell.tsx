@@ -4,6 +4,7 @@ import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
 import { MergeSuggestionsAlarm } from '@/features/orders/MergeSuggestionsAlarm';
 import { NewOrderSanAntonioAlarm } from '@/features/orders/NewOrderSanAntonioAlarm';
+import { NewFamiliaOrderAlarm } from '@/features/familia/NewFamiliaOrderAlarm';
 import { useActiveLocation } from '@/features/locations/LocationContext';
 
 function PageFallback() {
@@ -33,6 +34,7 @@ export function AppShell() {
         <Topbar onOpenMobileNav={() => setMobileNavOpen(true)} />
         <MergeSuggestionsAlarm />
         <NewOrderSanAntonioAlarm />
+        <NewFamiliaOrderAlarm />
         {/* La key remonta las páginas al cambiar de ciudad: piden sus datos ya filtrados. */}
         <main key={activeLocationId ?? 'none'} className="flex-1 overflow-y-auto p-4 sm:p-6">
           <Suspense fallback={<PageFallback />}>
