@@ -45,7 +45,8 @@ export function SettlementDetailPage() {
   const currentUser = useAppSelector((state) => state.auth.user);
   const canClose = currentUser?.role === 'OWNER' || currentUser?.role === 'ADMIN';
   const canDelete =
-    currentUser?.role === 'OWNER' || currentUser?.role === 'ADMIN' || currentUser?.role === 'EMPLOYEE';
+    currentUser?.role === 'OWNER' || currentUser?.role === 'ADMIN' || currentUser?.role === 'EMPLOYEE' ||
+    currentUser?.role === 'COMMERCIAL';
 
   const [closeOpen, setCloseOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);

@@ -22,7 +22,8 @@ function formatTime(iso: string): string {
 export function WorkingTodayTab() {
   const role = useAppSelector((state) => state.auth.user?.role);
   // El backend autoriza PATCH /deliverers/:id/duty a OWNER/ADMIN/EMPLOYEE.
-  const canToggle = role === 'OWNER' || role === 'ADMIN' || role === 'EMPLOYEE';
+  const canToggle =
+    role === 'OWNER' || role === 'ADMIN' || role === 'EMPLOYEE' || role === 'COMMERCIAL';
   const { showToast } = useToast();
   const [setDuty, { isLoading: isSettingDuty }] = useSetDelivererDutyMutation();
   const [confirmOff, setConfirmOff] = useState<DelivererDTO | null>(null);

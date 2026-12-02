@@ -39,7 +39,8 @@ export function EditUserModal({ user, onClose }: EditUserModalProps) {
 
   const isBusinessOwner = user.role === 'BUSINESS_OWNER';
   const [businessId, setBusinessId] = useState<string | null>(user.businessId ?? null);
-  const isCityScopable = user.role === 'ADMIN' || user.role === 'EMPLOYEE';
+  const isCityScopable =
+    user.role === 'ADMIN' || user.role === 'EMPLOYEE' || user.role === 'COMMERCIAL';
   const [cityIds, setCityIds] = useState<string[]>((user.cities ?? []).map((c) => c.id));
   const { data: businessesData } = useListBusinessesQuery(
     { pageSize: 100, active: true },

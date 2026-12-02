@@ -34,7 +34,8 @@ export function SettlementsPage() {
   const currentUser = useAppSelector((state) => state.auth.user);
   const isDeliverer = currentUser?.role === 'DELIVERER';
   const canGenerate =
-    currentUser?.role === 'OWNER' || currentUser?.role === 'ADMIN' || currentUser?.role === 'EMPLOYEE';
+    currentUser?.role === 'OWNER' || currentUser?.role === 'ADMIN' || currentUser?.role === 'EMPLOYEE' ||
+    currentUser?.role === 'COMMERCIAL';
 
   const [page, setPage] = useState(1);
   const [rangeFilter, setRangeFilter] = useState<'today' | 'week' | 'all'>('today');

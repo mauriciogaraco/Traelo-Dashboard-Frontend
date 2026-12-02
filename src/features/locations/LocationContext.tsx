@@ -33,9 +33,9 @@ interface LocationContextValue {
 
 const LocationContext = createContext<LocationContextValue | null>(null);
 
-// Roles de staff que ven varias ciudades; mensajeros, dueños de negocio y comerciales ya llegan
+// Roles de staff que ven varias ciudades; mensajeros y dueños de negocio ya llegan
 // acotados por el backend y no filtran desde acá.
-const STAFF_ROLES: string[] = [Role.OWNER, Role.ADMIN, Role.EMPLOYEE];
+const STAFF_ROLES: string[] = [Role.OWNER, Role.ADMIN, Role.EMPLOYEE, Role.COMMERCIAL];
 
 function storageKey(userId: string): string {
   return `${STORAGE_PREFIX}:${userId}`;

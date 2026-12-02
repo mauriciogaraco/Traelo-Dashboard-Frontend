@@ -73,7 +73,8 @@ function formatDateTime(iso: string): string {
 export function OrdersPage() {
   const currentUser = useAppSelector((state) => state.auth.user);
   const canManage =
-    currentUser?.role === 'OWNER' || currentUser?.role === 'ADMIN' || currentUser?.role === 'EMPLOYEE';
+    currentUser?.role === 'OWNER' || currentUser?.role === 'ADMIN' || currentUser?.role === 'EMPLOYEE' ||
+    currentUser?.role === 'COMMERCIAL';
   const canDelete = currentUser?.role === 'OWNER' || currentUser?.role === 'ADMIN';
 
   const [page, setPage] = useState(1);
@@ -138,6 +139,13 @@ export function OrdersPage() {
 
   const { data, isLoading, isFetching, refetch } = useListOrdersQuery(
     { page, pageSize: PAGE_SIZE, ...filterParams },
+    { pollingInterval: AUTO_REFRESH_MS },
+  );
+
+  // Contador de pedidos del día (independiente de los filtros de la lista): una consulta de una sola
+  // fila, solo se usa su total. El backend ya acota por las ciudades del usuario.
+  const { data: todayData } = useListOrdersQuery(
+    { page: 1, pageSize: 1, range: 'today' },
     { pollingInterval: AUTO_REFRESH_MS },
   );
 
@@ -252,6 +260,14 @@ export function OrdersPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <h1 className="text-xl font-semibold text-slate-900">Pedidos</h1>
+          {todayData && (
+            <span
+              title="Pedidos de hoy (según las ciudades a las que tienes acceso)"
+              className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700"
+            >
+              Hoy: {todayData.meta.total}
+            </span>
+          )}
           <button
             type="button"
             onClick={() => void refetch()}

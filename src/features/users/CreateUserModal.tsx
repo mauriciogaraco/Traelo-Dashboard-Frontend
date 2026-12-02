@@ -60,7 +60,8 @@ export function CreateUserModal({
 
   const role = watch('role');
   const isBusinessOwner = role === Role.BUSINESS_OWNER;
-  const isCityScopable = role === Role.ADMIN || role === Role.EMPLOYEE;
+  const isCityScopable =
+    role === Role.ADMIN || role === Role.EMPLOYEE || role === Role.COMMERCIAL;
   const { data: businessesData } = useListBusinessesQuery(
     { pageSize: 100, active: true },
     { skip: !isBusinessOwner || !!fixedBusinessId },

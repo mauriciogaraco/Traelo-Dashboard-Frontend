@@ -5,6 +5,7 @@ import { AppShell } from '@/components/layout/AppShell';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage';
 import { ResetPasswordPage } from '@/features/auth/ResetPasswordPage';
+import { DashboardOrOrders } from './DashboardOrOrders';
 import { ForBusinessOwner } from './ForBusinessOwner';
 import { ProtectedRoute } from './ProtectedRoute';
 import { RoleGate } from './RoleGate';
@@ -134,7 +135,7 @@ export const router = createBrowserRouter([
         children: [
           {
             index: true,
-            element: <ForBusinessOwner owner={<PortalDashboardPage />} other={<DashboardPage />} />,
+            element: <ForBusinessOwner owner={<PortalDashboardPage />} other={<DashboardOrOrders dashboard={<DashboardPage />} />} />,
           },
           {
             path: 'orders',
@@ -149,7 +150,7 @@ export const router = createBrowserRouter([
           { path: 'change-password', element: <ChangePasswordPage /> },
           {
             // Cuadres: solo mensajeros y personal de Tráelo — un dueño de negocio no los ve.
-            element: <RoleGate allow={['OWNER', 'ADMIN', 'EMPLOYEE', 'DELIVERER']} />,
+            element: <RoleGate allow={['OWNER', 'ADMIN', 'EMPLOYEE', 'COMMERCIAL', 'DELIVERER']} />,
             children: [
               { path: 'settlements', element: <SettlementsPage /> },
               { path: 'settlements/:id', element: <SettlementDetailPage /> },
@@ -163,14 +164,21 @@ export const router = createBrowserRouter([
             ],
           },
           {
-            element: <RoleGate allow={['OWNER', 'ADMIN', 'EMPLOYEE']} />,
+            // Pedidos (crear/editar), Negocios y Mensajeros: también COMMERCIAL.
+            element: <RoleGate allow={['OWNER', 'ADMIN', 'EMPLOYEE', 'COMMERCIAL']} />,
             children: [
-              { path: 'familia', element: <FamiliaPage /> },
               { path: 'orders/new', element: <CreateOrderPage /> },
               { path: 'orders/:id/edit', element: <EditOrderPage /> },
               { path: 'businesses', element: <BusinessesPage /> },
               { path: 'businesses/:id', element: <BusinessDetailPage /> },
               { path: 'deliverers', element: <DeliverersPage /> },
+            ],
+          },
+          {
+            // Familia, reportes y todo el módulo de Análisis: COMMERCIAL no entra.
+            element: <RoleGate allow={['OWNER', 'ADMIN', 'EMPLOYEE']} />,
+            children: [
+              { path: 'familia', element: <FamiliaPage /> },
               { path: 'reports', element: <ReportsPage /> },
               { path: 'analytics', element: <AnalyticsPage /> },
               { path: 'abandoned-carts', element: <AbandonedCartsPage /> },
@@ -179,28 +187,31 @@ export const router = createBrowserRouter([
             ],
           },
           {
+            // Sistema POS y Administración (usuarios, ciudades, configuración): COMMERCIAL no entra.
             element: <RoleGate allow={['OWNER', 'ADMIN']} />,
             children: [
               { path: 'pos', element: <PosBusinessesPage /> },
               { path: 'pos/:id', element: <PosBusinessDetailPage /> },
+              { path: 'users', element: <UsersPage /> },
+              { path: 'cities', element: <CitiesPage /> },
+              { path: 'config', element: <ConfigPage /> },
+            ],
+          },
+          {
+            // Catálogo completo y Clientes y marketing: COMMERCIAL comparte el acceso de ADMIN
+            // (ver Role.COMMERCIAL en el backend).
+            element: <RoleGate allow={['OWNER', 'ADMIN', 'COMMERCIAL']} />,
+            children: [
               { path: 'categories', element: <CategoriesPage /> },
+              { path: 'products', element: <ProductsPage /> },
+              { path: 'product-proposals', element: <ProductProposalsPage /> },
               { path: 'raffle', element: <RafflePage /> },
               { path: 'app-customers', element: <AppCustomersPage /> },
               { path: 'puntos', element: <PuntosPage /> },
               { path: 'ambassadors', element: <AmbassadorsPage /> },
-              { path: 'users', element: <UsersPage /> },
-              { path: 'cities', element: <CitiesPage /> },
-              { path: 'config', element: <ConfigPage /> },
               { path: 'notifications', element: <NotificationsPage /> },
               { path: 'reviews', element: <ReviewsPage /> },
-              { path: 'products', element: <ProductsPage /> },
             ],
-          },
-          {
-            // COMMERCIAL solo ve esta pantalla — no hereda el resto de los permisos de
-            // OWNER/ADMIN (ver Role.COMMERCIAL en el backend).
-            element: <RoleGate allow={['OWNER', 'ADMIN', 'COMMERCIAL']} />,
-            children: [{ path: 'product-proposals', element: <ProductProposalsPage /> }],
           },
         ],
       },
